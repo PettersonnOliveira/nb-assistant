@@ -272,6 +272,13 @@
 </div>
 
 <script>
+    const hostname = window.location.hostname;
+    const API_BASE_URL = hostname.endsWith('.pages.dev') ||
+        (hostname !== 'localhost' && hostname !== 'nb-assistant.onrender.com')
+        ? 'https://nb-assistant.onrender.com'
+        : '';
+    const FETCH_TIMEOUT_MS = 70000;
+
     /* ═══ State ═══ */
     let currentCategory = null;   // null ou nome do enum (ex: "PIX_PAGAMENTOS")
     let currentDisplayName = '';
@@ -296,9 +303,6 @@
         return div.innerHTML;
     }
 
-    const API_BASE = (window.APP_CONFIG?.apiUrl || window.location.origin).replace(/\/$/, '');
-    const FETCH_TIMEOUT_MS = 70000;
-
     async function apiFetch(url, options = {}) {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -309,7 +313,7 @@
         }
 
         try {
-            const res = await fetch(`${API_BASE}${url}`, {
+            const res = await fetch(`${API_BASE_URL}${url}`, {
                 ...options,
                 headers,
                 signal: controller.signal
