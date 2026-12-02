@@ -296,10 +296,7 @@
         return div.innerHTML;
     }
 
-    const RENDER_API_URL = 'https://SEU-SERVICO.onrender.com';
-    const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-        ? window.location.origin
-        : RENDER_API_URL;
+    const API_BASE = (window.APP_CONFIG?.apiUrl || window.location.origin).replace(/\/$/, '');
     const FETCH_TIMEOUT_MS = 70000;
 
     async function apiFetch(url, options = {}) {

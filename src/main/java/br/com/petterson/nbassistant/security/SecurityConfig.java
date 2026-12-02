@@ -34,7 +34,7 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomUserDetailsService userDetailsService;
 
-    @Value("${CORS_ALLOWED_ORIGINS:http://localhost:8080,https://*.pages.dev}")
+    @Value("${CORS_ALLOWED_ORIGINS:http://localhost:8080,https://*.pages.dev,https://*.onrender.com}")
     private String corsAllowedOrigins;
 
     @Bean
