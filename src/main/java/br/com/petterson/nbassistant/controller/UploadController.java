@@ -17,8 +17,8 @@ public class UploadController {
 
     @PostMapping(value = "/upload", consumes = "multipart/form-data")
     public ResponseEntity<DocumentResponse> upload(
-            @RequestParam("file") MultipartFile file,
-            @RequestParam("category") DocumentCategory category) {
+            @RequestParam(value = "file", required = true) MultipartFile file,
+            @RequestParam(value = "category", required = true) DocumentCategory category) {
 
         DocumentResponse response = uploadService.upload(file, category);
 

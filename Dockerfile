@@ -11,7 +11,8 @@ WORKDIR /app
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 COPY --from=build /app/target/*.jar app.jar
-RUN chown appuser:appgroup app.jar
+ENV STORAGE_LOCAL_BASE_DIR=/app/uploads
+RUN mkdir -p /app/uploads && chown appuser:appgroup app.jar && chown -R appuser:appgroup /app/uploads
 
 USER appuser
 

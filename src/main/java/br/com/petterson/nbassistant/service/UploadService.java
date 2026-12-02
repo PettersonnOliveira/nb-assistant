@@ -25,7 +25,14 @@ public class UploadService {
             throw new IllegalArgumentException("O arquivo não pode estar vazio.");
         }
 
-        if (file.getOriginalFilename() == null || file.getOriginalFilename().isBlank()) {
+        String originalFileName = file.getOriginalFilename();
+        if (originalFileName == null || originalFileName.isBlank()) {
+            throw new IllegalArgumentException("O arquivo precisa possuir um nome válido.");
+        }
+
+        String storageFileName = originalFileName.replace('\\', '/');
+        storageFileName = storageFileName.substring(storageFileName.lastIndexOf('/') + 1);
+        if (storageFileName.isBlank()) {
             throw new IllegalArgumentException("O arquivo precisa possuir um nome válido.");
         }
 
@@ -33,10 +40,10 @@ public class UploadService {
             throw new IllegalArgumentException("A categoria do documento é obrigatória.");
         }
 
-        DocumentFormat format = resolveFormat(file.getOriginalFilename());
+        DocumentFormat format = resolveFormat(originalFileName);
 
         Document document = Document.builder()
-                .originalFileName(file.getOriginalFilename())
+                .originalFileName(originalFileName)
                 .format(format)
                 .category(category)
                 .status(DocumentStatus.PENDING)
@@ -47,7 +54,7 @@ public class UploadService {
         String destinationPath = "%s/%s_%s".formatted(
                 category.name(),
                 document.getId(),
-                file.getOriginalFilename()
+                storageFileName
         );
 
         String storagePath = storageService.upload(file, destinationPath);

@@ -8,6 +8,7 @@ import br.com.petterson.nbassistant.model.DocumentStatus;
 import br.com.petterson.nbassistant.repository.DocumentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -28,22 +29,23 @@ public class DocumentInitializer {
     private final DocumentRepository documentRepository;
     private final IngestionService ingestionService;
 
-    private static final String STORAGE_DIR = "storage-local";
+    @Value("${storage.local.base-dir:storage-local}")
+    private String storageDir;
     private static final long INGEST_INTERVAL_MS = 3000;
 
     @EventListener(ApplicationReadyEvent.class)
     public void initializeDocuments() throws Exception {
         log.info("Iniciando DocumentInitializer para carregar documentos pré-cadastrados...");
 
-        Path storagePath = Paths.get(STORAGE_DIR);
+        Path storagePath = Paths.get(storageDir);
         if (!Files.exists(storagePath)) {
-            log.warn("Diretório {} não encontrado. Pulando inicialização.", STORAGE_DIR);
+            log.warn("Diretório {} não encontrado. Pulando inicialização.", storageDir);
             return;
         }
 
         File[] categoryDirs = storagePath.toFile().listFiles(File::isDirectory);
         if (categoryDirs == null || categoryDirs.length == 0) {
-            log.warn("Nenhuma categoria encontrada em {}. Pulando inicialização.", STORAGE_DIR);
+            log.warn("Nenhuma categoria encontrada em {}. Pulando inicialização.", storageDir);
             return;
         }
 
