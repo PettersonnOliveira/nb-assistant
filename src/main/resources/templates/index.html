@@ -319,6 +319,10 @@
                 localStorage.removeItem('user');
                 window.location.href = '/login';
             }
+            if (!res.ok) {
+                const errorBody = await res.text();
+                throw new Error(`HTTP ${res.status}${errorBody ? `: ${errorBody}` : ''}`);
+            }
             return res;
         } finally {
             clearTimeout(timeoutId);

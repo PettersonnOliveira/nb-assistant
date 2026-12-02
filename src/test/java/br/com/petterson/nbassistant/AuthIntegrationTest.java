@@ -1,12 +1,17 @@
 package br.com.petterson.nbassistant;
 
+import br.com.petterson.nbassistant.dto.CategoryInfo;
+import br.com.petterson.nbassistant.dto.ChatResponse;
+import br.com.petterson.nbassistant.dto.DashboardResponse;
 import br.com.petterson.nbassistant.initializer.DocumentInitializer;
+import br.com.petterson.nbassistant.rag.RagService;
+import br.com.petterson.nbassistant.service.DashboardService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.Test;
-import org.springframework.ai.vectorstore.VectorStore;
 import com.google.genai.Client;
+import org.junit.jupiter.api.Test;
 import org.springframework.ai.google.genai.GoogleGenAiEmbeddingConnectionDetails;
+import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,7 +20,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.List;
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -58,6 +67,12 @@ class AuthIntegrationTest {
     @MockitoBean
     private GoogleGenAiEmbeddingConnectionDetails googleGenAiEmbeddingConnectionDetails;
 
+    @MockitoBean
+    private DashboardService dashboardService;
+
+    @MockitoBean
+    private RagService ragService;
+
     @Test
     void healthEndpointReturnsUp() throws Exception {
         mockMvc.perform(get("/health"))
@@ -99,14 +114,44 @@ class AuthIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty());
 
-        mockMvc.perform(get("/api/dashboard")
+        mockMvc.perform(get("/api/test")
                         .header("Authorization", "Bearer " + token + "tampered"))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    void unauthenticatedRequestIsRejected() throws Exception {
+    void unauthenticatedUiRequestsAreAllowed() throws Exception {
+        when(dashboardService.getDashboard()).thenReturn(
+                new DashboardResponse(0, 0, 0, 0, 0, 0, 0, Map.of()));
+        when(dashboardService.getCategories()).thenReturn(List.of(
+                new CategoryInfo("GENERAL", "Geral", "📁", 1)));
+        when(ragService.ask("question", "test-chat", "GENERAL"))
+                .thenReturn(new ChatResponse("answer", List.of()));
+
         mockMvc.perform(get("/api/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalDocuments").value(0));
+
+        mockMvc.perform(get("/api/dashboard/categories"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].category").value("GENERAL"));
+
+        mockMvc.perform(post("/api/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "question": "question",
+                                  "chatId": "test-chat",
+                                  "category": "GENERAL"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.answer").value("answer"));
+    }
+
+    @Test
+    void unrelatedUnauthenticatedRequestIsRejected() throws Exception {
+        mockMvc.perform(get("/api/test"))
                 .andExpect(status().isForbidden());
     }
 }
