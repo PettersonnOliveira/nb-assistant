@@ -8,6 +8,7 @@ import br.com.petterson.nbassistant.repository.DocumentRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
@@ -23,6 +24,7 @@ public class IngestionService {
     private final ChunkService chunkService;
     private final EmbeddingService embeddingService;
 
+    @Transactional
     public void ingest(Document document, MultipartFile file) {
         try {
             document.setStatus(DocumentStatus.PROCESSING);

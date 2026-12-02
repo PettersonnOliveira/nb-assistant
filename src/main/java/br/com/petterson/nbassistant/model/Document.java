@@ -51,6 +51,9 @@ public class Document {
     @Column(length = 1000)
     private String failureReason;
 
+    @Version
+    private Long version;
+
     @PrePersist
     protected void onCreate() {
         this.uploadedAt = LocalDateTime.now();

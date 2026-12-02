@@ -7,6 +7,7 @@ import br.com.petterson.nbassistant.repository.DocumentRepository;
 import br.com.petterson.nbassistant.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
@@ -17,6 +18,7 @@ public class UploadService {
     private final DocumentRepository documentRepository;
     private final IngestionService ingestionService;
 
+    @Transactional
     public DocumentResponse upload(MultipartFile file, DocumentCategory category) {
 
         if (file == null || file.isEmpty()) {

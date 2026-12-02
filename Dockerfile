@@ -1,18 +1,23 @@
-FROM docker.io/library/maven:3.9.9-eclipse-temurin-21 AS build
-WORKDIR /workspace
-
+# Stage 1: Build
+FROM maven:3.9.9-eclipse-temurin-21-alpine AS build
+WORKDIR /app
 COPY pom.xml .
-COPY mvnw .
-COPY .mvn .mvn
-RUN chmod +x mvnw
+COPY src ./src
+RUN mvn clean package -DskipTests -B
 
-COPY src src
-RUN ./mvnw -q -DskipTests package
-
-FROM docker.io/library/eclipse-temurin:21-jre
+# Stage 2: Runtime (optimized for 512 MB RAM)
+FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-COPY --from=build /workspace/target/*.jar app.jar
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+COPY --from=build /app/target/*.jar app.jar
+RUN chown appuser:appgroup app.jar
+
+USER appuser
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD wget -qO- http://localhost:8080/health || exit 1
+
+ENTRYPOINT ["java", "-Xmx384m", "-XX:+UseSerialGC", "-jar", "app.jar"]
