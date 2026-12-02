@@ -16,9 +16,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
 
 import java.util.List;
 import java.util.Map;
@@ -56,6 +59,9 @@ class AuthIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private CorsConfigurationSource corsConfigurationSource;
+
     @MockitoBean
     private VectorStore vectorStore;
 
@@ -78,6 +84,18 @@ class AuthIntegrationTest {
         mockMvc.perform(get("/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
+    void corsAllowsCloudflareRenderAndLocalhostOrigins() {
+        CorsConfiguration cors = corsConfigurationSource.getCorsConfiguration(
+                new MockHttpServletRequest("GET", "/api/dashboard"));
+
+        assertThat(cors).isNotNull();
+        assertThat(cors.getAllowedOriginPatterns())
+                .contains("https://*.pages.dev", "https://nb-assistant.onrender.com", "http://localhost:*");
+        assertThat(cors.getAllowedMethods()).containsExactly("GET", "POST", "PUT", "DELETE", "OPTIONS");
+        assertThat(cors.getAllowedHeaders()).containsExactly("Authorization", "Content-Type");
     }
 
     @Test

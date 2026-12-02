@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NB Assistant</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0d12; color: #e6e6e6; min-height: 100vh; }
+
+        .container { max-width: 860px; margin: 0 auto; padding: 24px 20px; }
+
+        /* ─── Header ─── */
+        .header { text-align: center; padding: 40px 0 20px; }
+        .header h1 { font-size: 2rem; color: #4f9cff; margin-bottom: 6px; }
+        .header p { color: #8a8f9d; font-size: 1rem; }
+
+        /* ─── Category Selection Screen ─── */
+        .category-screen { display: block; }
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 14px;
+            margin-top: 24px;
+        }
+        .category-card {
+            background: #151921;
+            border: 1px solid #1e2430;
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .category-card:hover {
+            background: #1a2030;
+            border-color: #4f9cff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(79, 156, 255, 0.1);
+        }
+        .category-card .emoji { font-size: 1.8rem; }
+        .category-card .info { flex: 1; }
+        .category-card .info h3 { font-size: 1rem; color: #e6e6e6; margin-bottom: 4px; }
+        .category-card .info span { font-size: 0.8rem; color: #6b7280; }
+        .category-card.todos {
+            border-color: #4f9cff33;
+            background: #111827;
+        }
+
+        /* ─── Chat Screen ─── */
+        .chat-screen { display: none; }
+        .chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #151921;
+            border-radius: 12px;
+            padding: 14px 20px;
+            margin-bottom: 16px;
+        }
+        .chat-header .subject {
+            font-size: 1.05rem;
+            color: #4f9cff;
+            font-weight: 600;
+        }
+        .btn-back {
+            background: none;
+            border: 1px solid #2d3344;
+            color: #8a8f9d;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .btn-back:hover { border-color: #4f9cff; color: #4f9cff; }
+
+        .chat-panel {
+            background: #151921;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        #chatBox {
+            height: 420px;
+            overflow-y: auto;
+            padding: 10px 4px;
+            margin-bottom: 14px;
+        }
+        #chatBox::-webkit-scrollbar { width: 6px; }
+        #chatBox::-webkit-scrollbar-track { background: transparent; }
+        #chatBox::-webkit-scrollbar-thumb { background: #2d3344; border-radius: 3px; }
+
+        .msg-user { text-align: right; margin: 10px 0; }
+        .msg-user span {
+            background: #4f9cff;
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 16px 16px 4px 16px;
+            display: inline-block;
+            max-width: 80%;
+            text-align: left;
+        }
+        .msg-bot { text-align: left; margin: 10px 0; }
+        .msg-bot span {
+            background: #1e2430;
+            padding: 10px 16px;
+            border-radius: 16px 16px 16px 4px;
+            display: inline-block;
+            max-width: 90%;
+            line-height: 1.5;
+        }
+        .msg-bot span p { margin-bottom: 8px; }
+        .msg-bot span p:last-child { margin-bottom: 0; }
+        .msg-bot span ul, .msg-bot span ol { padding-left: 20px; margin-bottom: 8px; }
+        .msg-bot span code { background: #0f1115; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+        .msg-bot span pre { background: #0f1115; padding: 12px; border-radius: 8px; overflow-x: auto; margin: 8px 0; }
+        .msg-bot span pre code { padding: 0; background: none; }
+
+        .sources {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-top: 6px;
+            padding-left: 4px;
+        }
+        .sources strong { color: #8a8f9d; }
+
+        .chat-input-row {
+            display: flex;
+            gap: 10px;
+        }
+        .chat-input-row input {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 10px;
+            border: 1px solid #2d3344;
+            background: #0f1115;
+            color: #eee;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .chat-input-row input:focus { border-color: #4f9cff; }
+        .chat-input-row button {
+            padding: 12px 24px;
+            border-radius: 10px;
+            border: none;
+            background: #4f9cff;
+            color: #fff;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .chat-input-row button:hover { opacity: 0.85; }
+        .chat-input-row button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .typing-indicator {
+            display: none;
+            text-align: left;
+            margin: 10px 0;
+        }
+        .typing-indicator span {
+            background: #1e2430;
+            padding: 10px 18px;
+            border-radius: 16px 16px 16px 4px;
+            display: inline-block;
+            color: #6b7280;
+            font-style: italic;
+        }
+
+        /* ─── Dashboard ─── */
+        .dashboard-section {
+            margin-top: 28px;
+        }
+        .dashboard-section h3 { color: #8a8f9d; font-size: 0.9rem; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 10px;
+        }
+        .dash-card {
+            background: #151921;
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+        }
+        .dash-card .value { font-size: 1.6rem; font-weight: 700; color: #4f9cff; }
+        .dash-card .label { font-size: 0.78rem; color: #6b7280; margin-top: 2px; }
+
+        /* ─── Welcome message ─── */
+        .welcome-msg {
+            text-align: center;
+            color: #4a5060;
+            padding: 80px 20px;
+            font-size: 0.95rem;
+        }
+        .welcome-msg .icon { font-size: 2.5rem; margin-bottom: 12px; }
+
+        /* ─── Footer ─── */
+        .footer {
+            text-align: center;
+            padding: 20px 0;
+            margin-top: 40px;
+            border-top: 1px solid #1e2430;
+            color: #6b7280;
+            font-size: 0.85rem;
+        }
+        .footer a {
+            color: #4f9cff;
+            text-decoration: none;
+        }
+        .footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+<div id="coldStartBanner" role="status" aria-live="polite" style="display:none;background:#1e293b;color:#f8fafc;text-align:center;padding:8px 16px;font-size:13px;border-bottom:1px solid #334155;">
+    <span id="coldStartMessage">⏳ O servidor está iniciando após período de inatividade. Aguarde cerca de <span id="cold-start-timer">50</span>s...</span>
+</div>
+
+<div class="container">
+
+    <!-- ═══ Header ═══ -->
+    <div class="header">
+        <h1>🤖 NB Assistant</h1>
+        <p>Conhecimento corporativo, respostas confiáveis.</p>
+    </div>
+
+    <!-- ═══ Category Selection Screen ═══ -->
+    <div id="categoryScreen" class="category-screen">
+        <h3 style="color:#8a8f9d; font-size:0.9rem; text-transform:uppercase; letter-spacing:1px;">Escolha um assunto</h3>
+        <div id="categoryGrid" class="category-grid">
+            <!-- Preenchido dinamicamente -->
+        </div>
+
+        <div class="dashboard-section">
+            <h3>📊 Painel</h3>
+            <div id="dashboardGrid" class="dashboard-grid">
+                <!-- Preenchido dinamicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ Chat Screen ═══ -->
+    <div id="chatScreen" class="chat-screen">
+        <div class="chat-header">
+            <span class="subject" id="chatSubject">📚 Todos os assuntos</span>
+            <button class="btn-back" onclick="goBack()">← Trocar assunto</button>
+        </div>
+
+        <div class="chat-panel">
+            <div id="chatBox">
+                <div class="welcome-msg">
+                    <div class="icon">💬</div>
+                    <p>Faça uma pergunta sobre os documentos corporativos.</p>
+                </div>
+            </div>
+            <div class="typing-indicator" id="typingIndicator">
+                <span>Pensando...</span>
+            </div>
+            <form id="chatForm" class="chat-input-row" onsubmit="return false;">
+                <input type="text" id="questionInput" placeholder="Digite sua pergunta..." required autocomplete="off" />
+                <button type="submit" id="sendBtn">Enviar</button>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const hostname = window.location.hostname;
+    const API_BASE_URL = hostname.endsWith('.pages.dev') ||
+        (hostname !== 'localhost' && hostname !== 'nb-assistant.onrender.com')
+        ? 'https://nb-assistant.onrender.com'
+        : '';
+    const FETCH_TIMEOUT_MS = 70000;
+
+    /* ═══ State ═══ */
+    let currentCategory = null;   // null ou nome do enum (ex: "PIX_PAGAMENTOS")
+    let currentDisplayName = '';
+    let chatId = generateChatId();
+
+    /* ═══ Utils ═══ */
+    function generateChatId() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+            return window.crypto.randomUUID();
+        }
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+            const a = new Uint32Array(4);
+            window.crypto.getRandomValues(a);
+            return `${Date.now()}-${Array.from(a).join('-')}`;
+        }
+        return `${Date.now()}-${Math.random().toString(36).substring(2)}`;
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    async function apiFetch(url, options = {}) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+        const token = localStorage.getItem('token');
+        const headers = { ...(options.headers || {}) };
+        if (token && !headers['Authorization']) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        try {
+            const res = await fetch(`${API_BASE_URL}${url}`, {
+                ...options,
+                headers,
+                signal: controller.signal
+            });
+            if (res.status === 401) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = '/login';
+            }
+            if (!res.ok) {
+                const errorBody = await res.text();
+                throw new Error(`HTTP ${res.status}${errorBody ? `: ${errorBody}` : ''}`);
+            }
+            return res;
+        } finally {
+            clearTimeout(timeoutId);
+        }
+    }
+
+    async function withColdStartNotice(request) {
+        const banner = document.getElementById('coldStartBanner');
+        const message = document.getElementById('coldStartMessage');
+        const countdown = document.getElementById('cold-start-timer');
+        let remainingSeconds = 50;
+        let countdownInterval;
+        const showTimeout = setTimeout(() => {
+            if (!banner) return;
+
+            banner.style.display = 'block';
+            if (countdown) countdown.textContent = String(remainingSeconds);
+            countdownInterval = setInterval(() => {
+                if (remainingSeconds > 0) {
+                    remainingSeconds--;
+                    if (remainingSeconds > 0 && countdown) {
+                        countdown.textContent = String(remainingSeconds);
+                    } else if (message) {
+                        message.textContent = '⏳ Quase pronto, finalizando inicialização...';
+                    }
+                }
+            }, 1000);
+        }, 2500);
+
+        try {
+            return await request();
+        } finally {
+            clearTimeout(showTimeout);
+            clearInterval(countdownInterval);
+            if (banner) banner.style.display = 'none';
+        }
+    }
+
+    /* ═══ Load Categories ═══ */
+    async function loadCategories() {
+        const grid = document.getElementById('categoryGrid');
+        grid.innerHTML = '';
+
+        // Card "Todos os assuntos" sempre no topo
+        const allCard = document.createElement('div');
+        allCard.className = 'category-card todos';
+        allCard.innerHTML = `
+            <div class="emoji">🔎</div>
+            <div class="info">
+                <h3>Todos os assuntos</h3>
+                <span>Buscar em toda a base de conhecimento</span>
+            </div>
+        `;
+        allCard.addEventListener('click', () => selectCategory(null, 'Todos os assuntos'));
+        grid.appendChild(allCard);
+
+        try {
+            const res = await withColdStartNotice(() => apiFetch('/api/dashboard/categories'));
+            const categories = await res.json();
+
+            categories.forEach(cat => {
+                const card = document.createElement('div');
+                card.className = 'category-card';
+                card.innerHTML = `
+                    <div class="emoji">${cat.emoji}</div>
+                    <div class="info">
+                        <h3>${escapeHtml(cat.displayName)}</h3>
+                        <span>${cat.documentCount} documento${cat.documentCount !== 1 ? 's' : ''}</span>
+                    </div>
+                `;
+                card.addEventListener('click', () => selectCategory(cat.category, cat.emoji + ' ' + cat.displayName));
+                grid.appendChild(card);
+            });
+        } catch (e) {
+            console.error('Erro ao carregar categorias:', e);
+        }
+    }
+
+    /* ═══ Load Dashboard ═══ */
+    async function loadDashboard() {
+        try {
+            const res = await apiFetch('/api/dashboard');
+            const d = await res.json();
+
+            document.getElementById('dashboardGrid').innerHTML = `
+                <div class="dash-card"><div class="value">${d.totalDocuments}</div><div class="label">Documentos</div></div>
+                <div class="dash-card"><div class="value">${d.processedDocuments}</div><div class="label">Processados</div></div>
+                <div class="dash-card"><div class="value">${d.totalChunks}</div><div class="label">Chunks</div></div>
+                <div class="dash-card"><div class="value">${d.totalQuestions}</div><div class="label">Perguntas</div></div>
+            `;
+        } catch (e) {
+            console.error('Erro ao carregar dashboard:', e);
+        }
+    }
+
+    /* ═══ Navigation ═══ */
+    function selectCategory(categoryName, displayName) {
+        currentCategory = categoryName;
+        currentDisplayName = displayName;
+        chatId = generateChatId();
+
+        document.getElementById('chatSubject').textContent = '📚 ' + displayName;
+        document.getElementById('chatBox').innerHTML = `
+            <div class="welcome-msg">
+                <div class="icon">💬</div>
+                <p>Faça uma pergunta sobre <strong>${escapeHtml(displayName)}</strong>.</p>
+            </div>
+        `;
+
+        document.getElementById('categoryScreen').style.display = 'none';
+        document.getElementById('chatScreen').style.display = 'block';
+        document.getElementById('questionInput').focus();
+    }
+
+    function goBack() {
+        currentCategory = null;
+        currentDisplayName = '';
+
+        document.getElementById('chatScreen').style.display = 'none';
+        document.getElementById('categoryScreen').style.display = 'block';
+
+        loadDashboard();
+        loadCategories();
+    }
+
+    /* ═══ Chat ═══ */
+    function appendMessage(role, text, sources) {
+        // Remove welcome message if present
+        const welcome = document.querySelector('.welcome-msg');
+        if (welcome) welcome.remove();
+
+        const chatBox = document.getElementById('chatBox');
+        const div = document.createElement('div');
+        div.className = role === 'user' ? 'msg-user' : 'msg-bot';
+
+        const content = role === 'bot' ? marked.parse(text) : escapeHtml(text);
+        let html = `<span>${content}</span>`;
+
+        if (sources && sources.length > 0) {
+            const list = sources.map(s => `${escapeHtml(s.fileName)} (${escapeHtml(s.location)})`).join(', ');
+            html += `<div class="sources">📚 <strong>Fontes:</strong> ${list}</div>`;
+        }
+        div.innerHTML = html;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('questionInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const question = input.value.trim();
+        if (!question) return;
+
+        appendMessage('user', question);
+        input.value = '';
+        sendBtn.disabled = true;
+
+        const typing = document.getElementById('typingIndicator');
+        typing.style.display = 'block';
+
+        try {
+            const body = {
+                question,
+                chatId,
+                category: currentCategory || 'TODOS'
+            };
+
+            const res = await apiFetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const data = await res.json();
+
+            typing.style.display = 'none';
+            appendMessage('bot', data.answer, data.sources);
+        } catch (err) {
+            typing.style.display = 'none';
+            appendMessage('bot', '❌ Erro ao processar sua pergunta. Tente novamente.');
+            console.error(err);
+        } finally {
+            sendBtn.disabled = false;
+            input.focus();
+        }
+    });
+
+    /* ═══ Init ═══ */
+    loadCategories();
+    loadDashboard();
+</script>
+
+<!-- ═══ Footer ═══ -->
+<div class="footer">
+    <p>Desenvolvido por <a href="https://github.com/PettersonnOliveira" target="_blank">Petterson Oliveira</a></p>
+</div>
+
+</body>
+</html>
