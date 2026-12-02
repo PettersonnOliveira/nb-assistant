@@ -218,8 +218,8 @@
     </style>
 </head>
 <body>
-<div id="coldStartBanner" style="display:none;background:#1e293b;color:#f8fafc;text-align:center;padding:8px 16px;font-size:13px;border-bottom:1px solid #334155;">
-    Iniciando o servidor na nuvem... O primeiro acesso pode levar até 50 segundos.
+<div id="coldStartBanner" role="status" aria-live="polite" style="display:none;background:#1e293b;color:#f8fafc;text-align:center;padding:8px 16px;font-size:13px;border-bottom:1px solid #334155;">
+    <span id="coldStartMessage">⏳ O servidor está iniciando após período de inatividade. Aguarde cerca de <span id="cold-start-timer">50</span>s...</span>
 </div>
 
 <div class="container">
@@ -329,24 +329,34 @@
         }
     }
 
-    async function pingServerOnStartup() {
+    async function withColdStartNotice(request) {
         const banner = document.getElementById('coldStartBanner');
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-        const bannerTimer = setTimeout(() => {
-            if (banner) banner.style.display = 'block';
+        const message = document.getElementById('coldStartMessage');
+        const countdown = document.getElementById('cold-start-timer');
+        let remainingSeconds = 50;
+        let countdownInterval;
+        const showTimeout = setTimeout(() => {
+            if (!banner) return;
+
+            banner.style.display = 'block';
+            if (countdown) countdown.textContent = String(remainingSeconds);
+            countdownInterval = setInterval(() => {
+                if (remainingSeconds > 0) {
+                    remainingSeconds--;
+                    if (remainingSeconds > 0 && countdown) {
+                        countdown.textContent = String(remainingSeconds);
+                    } else if (message) {
+                        message.textContent = '⏳ Quase pronto, finalizando inicialização...';
+                    }
+                }
+            }, 1000);
         }, 2500);
 
         try {
-            const res = await fetch(`${API_BASE}/health`, { signal: controller.signal });
-            if (res.status > 0 && banner) {
-                banner.style.display = 'none';
-            }
-        } catch (e) {
-            console.warn('Health check pendente:', e);
+            return await request();
         } finally {
-            clearTimeout(bannerTimer);
-            clearTimeout(timeoutId);
+            clearTimeout(showTimeout);
+            clearInterval(countdownInterval);
             if (banner) banner.style.display = 'none';
         }
     }
@@ -370,7 +380,7 @@
         grid.appendChild(allCard);
 
         try {
-            const res = await apiFetch('/api/dashboard/categories');
+            const res = await withColdStartNotice(() => apiFetch('/api/dashboard/categories'));
             const categories = await res.json();
 
             categories.forEach(cat => {
@@ -501,7 +511,6 @@
     });
 
     /* ═══ Init ═══ */
-    pingServerOnStartup();
     loadCategories();
     loadDashboard();
 </script>
