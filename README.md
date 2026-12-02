@@ -18,7 +18,7 @@ Quando a informação necessária não está disponível no contexto recuperado,
 
 ## 🚀 Demonstração
 
-🌐 **Aplicação online:** [NB Assistant — OCI](http://163.176.185.227:8080)
+🌐 **Aplicação online:** [NB Assistant](https://nb-assistant.onrender.com/)
 
 ### 📊 Dashboard
 
